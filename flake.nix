@@ -179,6 +179,7 @@
           LD_LIBRARY_PATH = pkgs.lib.optionalString pkgs.stdenv.isLinux
             (pkgs.lib.makeLibraryPath (with pkgs; [
               libappindicator-gtk3
+              xz
             ]) + ":/run/opengl-driver/lib");
 
           packages = with pkgs; [
