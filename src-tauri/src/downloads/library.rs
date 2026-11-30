@@ -9,17 +9,18 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::db::{keys, Database};
+use crate::db::{Database, keys};
 use crate::error::AppError;
 use crate::state::AppState;
 
 use super::types::{DownloadRequest, DownloadStatus};
 
+/// On unless the user switched it off.
 pub fn keep_library_offline(db: &Database) -> bool {
     db.get_setting(keys::KEEP_LIBRARY_OFFLINE)
         .ok()
         .flatten()
-        .is_some_and(|v| v == "true")
+        .is_none_or(|v| v != "false")
 }
 
 /// Free bytes on the volume holding `path`.
@@ -223,10 +224,11 @@ mod tests {
             10,
         );
 
-        assert!(db
-            .get_stale_cached_files(10, "jellyfin")
-            .unwrap()
-            .is_empty());
+        assert!(
+            db.get_stale_cached_files(10, "jellyfin")
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(
             db.get_stale_cached_files(11, "jellyfin").unwrap(),
             vec![(
@@ -234,6 +236,16 @@ mod tests {
                 "/x/1.flac".to_string()
             )]
         );
+    }
+
+    #[test]
+    fn keep_library_offline_is_on_until_switched_off() {
+        let db = Database::open_in_memory().unwrap();
+        assert!(keep_library_offline(&db));
+        db.set_setting(keys::KEEP_LIBRARY_OFFLINE, "false").unwrap();
+        assert!(!keep_library_offline(&db));
+        db.set_setting(keys::KEEP_LIBRARY_OFFLINE, "true").unwrap();
+        assert!(keep_library_offline(&db));
     }
 
     #[test]

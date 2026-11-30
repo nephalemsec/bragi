@@ -9,14 +9,14 @@
 #[cfg(target_os = "macos")]
 mod imp {
     use std::ffi::c_void;
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     const NW_INTERFACE_TYPE_OTHER: i32 = 0;
     const NW_PATH_STATUS_SATISFIED: i32 = 1;
 
     #[link(name = "Network", kind = "framework")]
-    extern "C" {
+    unsafe extern "C" {
         fn nw_path_monitor_create() -> *mut c_void;
         fn nw_path_monitor_prohibit_interface_type(monitor: *mut c_void, interface_type: i32);
         fn nw_path_monitor_set_update_handler(monitor: *mut c_void, handler: *const c_void);
