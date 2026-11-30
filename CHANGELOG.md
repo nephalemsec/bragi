@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2026.11.3] - 30/11/2026
+
+### Changed
+
+- Release packaging for Linux builds is fixed, so this version publishes. It carries everything in 2026.11.2, which never shipped.
+
 ## [2026.11.2] - 29/11/2026
 
 ### Changed
