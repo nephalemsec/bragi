@@ -148,6 +148,9 @@ pub mod keys {
     /// Maximum cache size for downloaded audio (bytes).
     pub const CACHE_SIZE_LIMIT: &str = "cache_size_limit";
 
+    /// Keep the whole library downloaded (`true` | `false`); the cache cap does not apply.
+    pub const KEEP_LIBRARY_OFFLINE: &str = "keep_library_offline";
+
     /// Device ID for this installation.
     pub const DEVICE_ID: &str = "device_id";
 

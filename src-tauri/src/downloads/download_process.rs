@@ -96,6 +96,20 @@ pub(super) async fn process_download<F>(
 
     tracing::info!("Starting download: {} - {}", artist_name, track_name);
 
+    // With the whole library kept offline, downloads wait for an unmetered
+    // physical network; the next scheduler tick queues what is still missing.
+    if super::library::keep_library_offline(&db) && !crate::network::is_unmetered() {
+        update_download_failed(
+            &state,
+            &track_id,
+            "Waiting for an unmetered network",
+            &event_callback,
+        )
+        .await;
+        cleanup_download(&state, &track_id).await;
+        return;
+    }
+
     // A download is the user's explicit choice to keep a track offline; a
     // full cache refuses it rather than silently evicting an older download
     // to make room (Apple Music/Spotify never do the latter).

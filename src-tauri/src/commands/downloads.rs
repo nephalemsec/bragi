@@ -332,6 +332,55 @@ pub async fn set_cache_settings(
     Ok(())
 }
 
+/// The "Keep whole library offline" setting with what the rest of the library
+/// needs against the free disk.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeepLibraryOffline {
+    pub enabled: bool,
+    #[serde(flatten)]
+    pub fit: crate::downloads::library::OfflineFit,
+}
+
+#[tauri::command]
+pub async fn get_keep_library_offline(
+    state: tauri::State<'_, AppState>,
+) -> CommandResult<KeepLibraryOffline> {
+    Ok(KeepLibraryOffline {
+        enabled: crate::downloads::library::keep_library_offline(&state.db),
+        fit: crate::downloads::library::offline_fit(&state.db, &state.artwork_cache_dir)
+            .map_err(|e| CommandError::from(e.to_string()))?,
+    })
+}
+
+/// Turn "Keep whole library offline" on or off. Turning it on is refused when
+/// the undownloaded library does not fit in the free disk space.
+#[tauri::command]
+pub async fn set_keep_library_offline(
+    state: tauri::State<'_, AppState>,
+    enabled: bool,
+) -> CommandResult<()> {
+    if enabled {
+        let fit = crate::downloads::library::offline_fit(&state.db, &state.artwork_cache_dir)
+            .map_err(|e| CommandError::from(e.to_string()))?;
+        if !fit.fits() {
+            return Err(CommandError::from(format!(
+                "The library needs {:.1} GB and only {:.1} GB is free",
+                fit.needed_bytes as f64 / 1e9,
+                fit.free_bytes as f64 / 1e9
+            )));
+        }
+    }
+    state
+        .db
+        .set_setting(crate::db::keys::KEEP_LIBRARY_OFFLINE, &enabled.to_string())
+        .map_err(|e| format!("Failed to save setting: {}", e))?;
+    if enabled {
+        crate::downloads::library::queue_missing(&state).await;
+    }
+    Ok(())
+}
+
 /// Clear all cached files.
 #[tauri::command]
 pub async fn clear_cache(state: tauri::State<'_, AppState>) -> CommandResult<()> {

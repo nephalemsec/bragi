@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Downloads > Keep whole library offline: downloads every track, then keeps the downloads in step with the server on each background sync (new tracks fetched, removed tracks deleted). It runs only on an unmetered network, judged on the physical link rather than a VPN tunnel, and refuses to start when the library does not fit in the free disk space. The cache size limit does not apply while it is on.
+
 ## [2026.11.3] - 30/11/2026
 
 ### Changed

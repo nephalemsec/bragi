@@ -2,21 +2,30 @@
   import * as Select from '@poodle64/ui/select';
   import { Button } from '@poodle64/ui/button';
   import { Progress } from '@poodle64/ui/progress';
+  import { Switch } from '@poodle64/ui/switch';
   import Panel from '@poodle64/ui/panel';
   import SettingsRow from '@poodle64/ui/settings-row';
-  import { getCacheSettings, setCacheSettings, clearCache, getAppInfo } from '#lib/services/tauri.js';
+  import {
+    getCacheSettings,
+    setCacheSettings,
+    clearCache,
+    getAppInfo,
+    getKeepLibraryOffline,
+    setKeepLibraryOffline,
+  } from '#lib/services/tauri.js';
   import { getPreferences, setDownloadFormat, setDownloadBitrate } from '#lib/stores/preferences.svelte.js';
   import { Spinner } from '#lib/components/common/index.js';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
-  import type { CacheSettings, AppInfo } from '#lib/types/tauri.js';
+  import type { CacheSettings, AppInfo, KeepLibraryOffline } from '#lib/types/tauri.js';
 
   type DownloadFormat = 'original' | 'flac' | 'mp3' | 'aac' | 'opus';
 
   let cacheSettings = $state<CacheSettings | null>(null);
   let appInfo = $state<AppInfo | null>(null);
+  let keepOffline = $state<KeepLibraryOffline | null>(null);
   let isClearingCache = $state(false);
   let showClearConfirm = $state(false);
   let cacheSizeLimit = $state<number>(5 * 1024 * 1024 * 1024); // 5GB default
@@ -60,8 +69,13 @@
 
   onMount(async () => {
     try {
-      const [cache, info] = await Promise.all([getCacheSettings(), getAppInfo()]);
+      const [cache, info, keep] = await Promise.all([
+        getCacheSettings(),
+        getAppInfo(),
+        getKeepLibraryOffline(),
+      ]);
       cacheSettings = cache;
+      keepOffline = keep;
       cacheSizeLimit = cache.maxSizeBytes;
       appInfo = info;
     } catch (e) {
@@ -91,6 +105,23 @@
     if (!cacheSettings || cacheSettings.maxSizeBytes === 0) return 0;
     return Math.min(100, (cacheSettings.currentSizeBytes / cacheSettings.maxSizeBytes) * 100);
   }
+
+  async function handleKeepOfflineChange(enabled: boolean): Promise<void> {
+    try {
+      await setKeepLibraryOffline(enabled);
+    } catch (e) {
+      toast.error('Could not keep the library offline', {
+        description: e instanceof Error ? e.message : String(e),
+      });
+    }
+    keepOffline = await getKeepLibraryOffline();
+  }
+
+  const keepOfflineDescription = $derived(
+    keepOffline
+      ? `Downloads every track and keeps it in step with the server, on an unmetered network only. ${formatBytes(keepOffline.neededBytes)} still to download, ${formatBytes(keepOffline.freeBytes)} free. The cache limit does not apply.`
+      : 'Loading...'
+  );
 
   function handleCacheSizeLimitChange(value: string | undefined): void {
     if (!value) return;
@@ -150,8 +181,21 @@
   {/if}
 
   <SettingsRow
+    label="Keep whole library offline"
+    description={keepOfflineDescription}
+    controlId="keep-library-offline"
+  >
+    <Switch
+      id="keep-library-offline"
+      checked={keepOffline?.enabled ?? false}
+      disabled={!keepOffline}
+      onCheckedChange={handleKeepOfflineChange}
+    />
+  </SettingsRow>
+
+  <SettingsRow
     label="Maximum cache size"
-    description="Older downloads are automatically removed when the limit is reached"
+    description="Downloads are refused once the limit is reached. Not applied while the whole library is kept offline"
     controlId="cache-limit"
   >
     <Select.Root type="single" value={String(cacheSizeLimit)} onValueChange={handleCacheSizeLimitChange}>

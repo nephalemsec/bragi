@@ -61,8 +61,11 @@ pub(super) async fn protected_track_ids(audio: &AudioSlot) -> HashSet<String> {
 /// full cache refuses the new download rather than silently deleting an
 /// older one — the same contract Spotify's desktop client documents ("If you
 /// don't have enough storage space, you need to free up space by manually
-/// removing downloaded tracks").
+/// removing downloaded tracks"). "Keep whole library offline" has no cap.
 pub(super) fn cache_has_room(db: &Database, cache_limit_bytes: u64) -> Result<bool, AppError> {
+    if super::library::keep_library_offline(db) {
+        return Ok(true);
+    }
     Ok(db.get_cached_files_size()? < cache_limit_bytes)
 }
 
@@ -228,6 +231,17 @@ mod tests {
         seed_cached_tracks(&db, 2);
 
         assert!(cache_has_room(&db, 201).unwrap());
+    }
+
+    /// With the whole library kept offline the cache cap does not apply.
+    #[test]
+    fn cache_has_room_ignores_the_cap_when_keeping_the_library_offline() {
+        let db = Database::open_in_memory().unwrap();
+        seed_cached_tracks(&db, 2);
+        db.set_setting(crate::db::keys::KEEP_LIBRARY_OFFLINE, "true")
+            .unwrap();
+
+        assert!(cache_has_room(&db, 150).unwrap());
     }
 
     /// `clear_all_cache` names exactly what it cleared, excluding a protected

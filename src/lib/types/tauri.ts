@@ -295,6 +295,13 @@ export interface CacheSettings {
   cachedTrackCount: number;
 }
 
+/** "Keep whole library offline": the setting, and what the rest of the library needs against free disk */
+export interface KeepLibraryOffline {
+  enabled: boolean;
+  neededBytes: number;
+  freeBytes: number;
+}
+
 /** Download progress event */
 export interface DownloadProgressEvent {
   type: 'progress';

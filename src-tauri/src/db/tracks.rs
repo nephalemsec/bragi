@@ -491,6 +491,68 @@ impl Database {
         })
     }
 
+    /// Downloaded files of a backend's tracks not synced since the timestamp:
+    /// what `delete_stale_tracks` is about to orphan.
+    pub fn get_stale_cached_files(
+        &self,
+        since_timestamp: i64,
+        source: &str,
+    ) -> Result<Vec<(String, String)>, DatabaseError> {
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT jellyfin_id, cached_file_path FROM cached_tracks \
+                 WHERE last_synced_at < ?1 AND source = ?2 AND cached_file_path IS NOT NULL",
+            )?;
+            let rows = stmt
+                .query_map(params![since_timestamp, source], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// The active backend's tracks with no downloaded file, as
+    /// (track id, name, artist, album id).
+    pub fn get_undownloaded_tracks(
+        &self,
+    ) -> Result<Vec<(String, String, String, String)>, DatabaseError> {
+        let source = self.active_source().as_str();
+        self.with_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT jellyfin_id, name, artist_name, album_jellyfin_id FROM cached_tracks \
+                 WHERE cached_file_path IS NULL AND source = ?1 AND album_jellyfin_id IS NOT NULL",
+            )?;
+            let rows = stmt
+                .query_map([source], |row| {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// Bytes still to download for the active backend's library: the server-reported
+    /// size of each undownloaded track, the sized tracks' average for any without one.
+    pub fn get_undownloaded_bytes(&self) -> Result<u64, DatabaseError> {
+        let source = self.active_source().as_str();
+        self.with_conn(|conn| {
+            let (sized_sum, sized_count, unsized_count): (i64, i64, i64) = conn.query_row(
+                "SELECT COALESCE(SUM(file_size_bytes), 0), COUNT(file_size_bytes), \
+                        COUNT(*) - COUNT(file_size_bytes) \
+                 FROM cached_tracks WHERE cached_file_path IS NULL AND source = ?1",
+                [source],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+            let average = if sized_count > 0 {
+                sized_sum / sized_count
+            } else {
+                10 * 1024 * 1024
+            };
+            Ok((sized_sum + average * unsized_count) as u64)
+        })
+    }
+
     /// Delete a backend's tracks not synced since the given timestamp.
     ///
     /// Scoped to `source` (not the active source) so a sync of one backend can

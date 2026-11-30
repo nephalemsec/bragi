@@ -309,6 +309,8 @@ async fn run_scheduler_loop(app_handle: tauri::AppHandle) {
                 }
             }
         }
+
+        crate::downloads::library::queue_missing(&state).await;
     }
 }
 
@@ -1021,6 +1023,10 @@ async fn sync_backend(state: &AppState, client: MediaClient) -> Result<SyncMetri
 
     // Clean up stale entries (scoped to the synced backend)
     let db_start = Instant::now();
+    if total_failures == 0 {
+        crate::downloads::library::remove_stale_files(&state.db, sync_start, sync_source.as_str())
+            .await;
+    }
     let (stale_tracks, stale_albums, stale_artists) =
         cleanup_stale_entries(&state.db, sync_start, sync_source, total_failures)?;
     db_time_ms += db_start.elapsed().as_millis() as u64;

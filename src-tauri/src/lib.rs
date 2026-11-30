@@ -20,6 +20,7 @@ mod llm;
 mod media_keys;
 mod mediaserver;
 mod models;
+mod network;
 mod notifications;
 mod ordering;
 mod proxy;
@@ -718,6 +719,8 @@ pub fn run() {
             commands::clear_completed_downloads,
             commands::get_cache_settings,
             commands::set_cache_settings,
+            commands::get_keep_library_offline,
+            commands::set_keep_library_offline,
             commands::clear_cache,
             commands::get_downloaded_tracks,
             commands::remove_downloaded_track,

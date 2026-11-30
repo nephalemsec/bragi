@@ -10,6 +10,7 @@
 
 mod cache;
 mod download_process;
+pub mod library;
 mod manager;
 mod queue_handlers;
 mod types;

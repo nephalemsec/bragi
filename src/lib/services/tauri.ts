@@ -22,6 +22,7 @@ import type {
   AppSettings,
   AudioDevice,
   CacheSettings,
+  KeepLibraryOffline,
   CacheStats,
   ConnectionStatus,
   DeveloperInfo,
@@ -476,6 +477,14 @@ export async function clearCompletedDownloads(): Promise<void> {
 
 export async function getCacheSettings(): Promise<CacheSettings> {
   return invoke<CacheSettings>('get_cache_settings');
+}
+
+export async function getKeepLibraryOffline(): Promise<KeepLibraryOffline> {
+  return invoke<KeepLibraryOffline>('get_keep_library_offline');
+}
+
+export async function setKeepLibraryOffline(enabled: boolean): Promise<void> {
+  return invoke('set_keep_library_offline', { enabled });
 }
 
 export async function setCacheSettings(maxSizeBytes: number): Promise<void> {
