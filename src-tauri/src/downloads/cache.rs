@@ -219,6 +219,8 @@ mod tests {
     fn cache_has_room_false_when_at_or_over_limit() {
         let db = Database::open_in_memory().unwrap();
         seed_cached_tracks(&db, 2);
+        db.set_setting(crate::db::keys::KEEP_LIBRARY_OFFLINE, "false")
+            .unwrap();
 
         assert!(!cache_has_room(&db, 200).unwrap());
         assert!(!cache_has_room(&db, 150).unwrap());

@@ -764,6 +764,8 @@ mod tests {
         use std::sync::Mutex;
 
         let db = Arc::new(Database::open_in_memory().unwrap());
+        db.set_setting(crate::db::keys::KEEP_LIBRARY_OFFLINE, "false")
+            .unwrap();
         db.upsert_album(
             &CachedAlbum {
                 jellyfin_id: "album000000000000000000000000000".to_string(),
